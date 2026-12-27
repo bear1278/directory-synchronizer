@@ -18,7 +18,9 @@ func main() {
 		fmt.Printf("Error listing files: %s\n", err)
 		return
 	}
-	fmt.Printf("Files: %s\n", result)
+	for _, file := range result {
+		fmt.Printf("%s\n", file)
+	}
 }
 
 func ListFiles(rootPath string) ([]string, error) {
