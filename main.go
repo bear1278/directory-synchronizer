@@ -47,12 +47,17 @@ func main() {
 		tasks <- filepath.Join(path, file)
 	}
 	close(tasks)
-
+	var readerWg sync.WaitGroup
+	readerWg.Add(1)
+	go func() {
+		defer readerWg.Done()
+		for hash := range results {
+			fmt.Printf("%s: %s\n", hash.Path, hash.Hash)
+		}
+	}()
 	wg.Wait()
 	close(results)
-	for hash := range results {
-		fmt.Printf("%s: %s\n", hash.Path, hash.Hash)
-	}
+	readerWg.Wait()
 }
 
 func ListFiles(rootPath string) ([]string, error) {
