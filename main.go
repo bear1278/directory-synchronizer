@@ -43,10 +43,6 @@ func main() {
 			wg.Done()
 		}()
 	}
-	for _, file := range result {
-		tasks <- filepath.Join(path, file)
-	}
-	close(tasks)
 	var readerWg sync.WaitGroup
 	readerWg.Add(1)
 	go func() {
@@ -55,6 +51,11 @@ func main() {
 			fmt.Printf("%s: %s\n", hash.Path, hash.Hash)
 		}
 	}()
+	for _, file := range result {
+		tasks <- filepath.Join(path, file)
+	}
+	close(tasks)
+
 	wg.Wait()
 	close(results)
 	readerWg.Wait()
