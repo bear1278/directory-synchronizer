@@ -1,7 +1,10 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -19,7 +22,12 @@ func main() {
 		return
 	}
 	for _, file := range result {
-		fmt.Printf("%s\n", file)
+		hash, err := HashFile(filepath.Join(path, file))
+		if err != nil {
+			fmt.Printf("Error hashing file %s: %s\n", file, err)
+		} else {
+			fmt.Printf("%s: %s\n", file, hash)
+		}
 	}
 }
 
@@ -39,4 +47,18 @@ func ListFiles(rootPath string) ([]string, error) {
 		return nil
 	})
 	return result, err
+}
+
+func HashFile(filePath string) (string, error) {
+	file, err := os.Open(filePath)
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+	hasher := sha256.New()
+	if _, err = io.Copy(hasher, file); err != nil {
+		return "", err
+	}
+	result := hasher.Sum(nil)
+	return hex.EncodeToString(result), nil
 }
