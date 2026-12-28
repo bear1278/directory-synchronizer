@@ -34,7 +34,25 @@ func main() {
 		fmt.Println(err)
 		return
 	}
-	fmt.Println(CompareScans(sourceMap, destMap))
+	toCopy, toUpdate, toDelete := CompareScans(sourceMap, destMap)
+	for _, file := range toCopy {
+		err = CopyFile(filepath.Join(source, file), filepath.Join(dest, file))
+		if err != nil {
+			fmt.Println(err)
+		}
+	}
+	for _, file := range toUpdate {
+		err = CopyFile(filepath.Join(source, file), filepath.Join(dest, file))
+		if err != nil {
+			fmt.Println(err)
+		}
+	}
+	for _, file := range toDelete {
+		err = DeleteFile(filepath.Join(dest, file))
+		if err != nil {
+			fmt.Println(err)
+		}
+	}
 }
 
 func handleFiles(path string) (map[string]string, error) {
@@ -124,4 +142,26 @@ func CompareScans(source, dest map[string]string) (toCopy, toUpdate, toDelete []
 		}
 	}
 	return toCopy, toUpdate, toDelete
+}
+
+func CopyFile(src, dest string) error {
+	srcFile, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer srcFile.Close()
+	if err = os.MkdirAll(filepath.Dir(dest), 0755); err != nil {
+		return err
+	}
+	dstFile, err := os.Create(dest)
+	defer dstFile.Close()
+	_, err = io.Copy(dstFile, srcFile)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func DeleteFile(path string) error {
+	return os.Remove(path)
 }
