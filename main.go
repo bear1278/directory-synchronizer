@@ -18,15 +18,31 @@ type FileHash struct {
 }
 
 func main() {
-	if len(os.Args) < 2 {
-		fmt.Println("Usage: go run main.go \"<path-to-directory>\"")
+	if len(os.Args) < 3 {
+		fmt.Println("Usage: go run main.go \"<path-to-src-directory>\" \"<path-to-dest-directory>\"")
 		return
 	}
-	path := os.Args[1]
-	result, err := ListFiles(path)
+	source := os.Args[1]
+	dest := os.Args[2]
+	sourceMap, err := handleFiles(source)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	destMap, err := handleFiles(dest)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	fmt.Println(CompareScans(sourceMap, destMap))
+}
+
+func handleFiles(path string) (map[string]string, error) {
+	result := make(map[string]string)
+	files, err := ListFiles(path)
 	if err != nil {
 		fmt.Printf("Error listing files: %s\n", err)
-		return
+		return nil, err
 	}
 	tasks := make(chan string, 10)
 	results := make(chan FileHash, 10)
@@ -35,10 +51,8 @@ func main() {
 		wg.Add(1)
 		go func() {
 			for task := range tasks {
-				hash, err := HashFile(task)
-				if err == nil {
-					results <- FileHash{task, hash}
-				}
+				hash, _ := HashFile(task)
+				results <- FileHash{task, hash}
 			}
 			wg.Done()
 		}()
@@ -48,17 +62,17 @@ func main() {
 	go func() {
 		defer readerWg.Done()
 		for hash := range results {
-			fmt.Printf("%s: %s\n", hash.Path, hash.Hash)
+			result[hash.Path] = hash.Hash
 		}
 	}()
-	for _, file := range result {
+	for _, file := range files {
 		tasks <- filepath.Join(path, file)
 	}
 	close(tasks)
-
 	wg.Wait()
 	close(results)
 	readerWg.Wait()
+	return result, nil
 }
 
 func ListFiles(rootPath string) ([]string, error) {
@@ -91,4 +105,23 @@ func HashFile(filePath string) (string, error) {
 	}
 	result := hasher.Sum(nil)
 	return hex.EncodeToString(result), nil
+}
+
+func CompareScans(source, dest map[string]string) (toCopy, toUpdate, toDelete []string) {
+	toCopy = make([]string, 0)
+	toUpdate = make([]string, 0)
+	toDelete = make([]string, 0)
+	for key, srcHash := range source {
+		if destHash, exists := dest[key]; !exists {
+			toCopy = append(toCopy, key)
+		} else if srcHash != destHash {
+			toUpdate = append(toUpdate, key)
+		}
+	}
+	for key, _ := range dest {
+		if _, exists := dest[key]; !exists {
+			toDelete = append(toDelete, key)
+		}
+	}
+	return toCopy, toUpdate, toDelete
 }
