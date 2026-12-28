@@ -8,7 +8,14 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
+	"sync"
 )
+
+type FileHash struct {
+	Path string
+	Hash string
+}
 
 func main() {
 	if len(os.Args) < 2 {
@@ -21,13 +28,30 @@ func main() {
 		fmt.Printf("Error listing files: %s\n", err)
 		return
 	}
+	tasks := make(chan string, 10)
+	results := make(chan FileHash, 10)
+	var wg sync.WaitGroup
+	for i := 0; i < runtime.NumCPU(); i++ {
+		wg.Add(1)
+		go func() {
+			for task := range tasks {
+				hash, err := HashFile(task)
+				if err == nil {
+					results <- FileHash{task, hash}
+				}
+			}
+			wg.Done()
+		}()
+	}
 	for _, file := range result {
-		hash, err := HashFile(filepath.Join(path, file))
-		if err != nil {
-			fmt.Printf("Error hashing file %s: %s\n", file, err)
-		} else {
-			fmt.Printf("%s: %s\n", file, hash)
-		}
+		tasks <- filepath.Join(path, file)
+	}
+	close(tasks)
+
+	wg.Wait()
+	close(results)
+	for hash := range results {
+		fmt.Printf("%s: %s\n", hash.Path, hash.Hash)
 	}
 }
 
