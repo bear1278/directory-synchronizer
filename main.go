@@ -51,7 +51,7 @@ func handleFiles(path string) (map[string]string, error) {
 		wg.Add(1)
 		go func() {
 			for task := range tasks {
-				hash, _ := HashFile(task)
+				hash, _ := HashFile(filepath.Join(path, task))
 				results <- FileHash{task, hash}
 			}
 			wg.Done()
@@ -66,7 +66,7 @@ func handleFiles(path string) (map[string]string, error) {
 		}
 	}()
 	for _, file := range files {
-		tasks <- filepath.Join(path, file)
+		tasks <- file
 	}
 	close(tasks)
 	wg.Wait()
@@ -119,7 +119,7 @@ func CompareScans(source, dest map[string]string) (toCopy, toUpdate, toDelete []
 		}
 	}
 	for key, _ := range dest {
-		if _, exists := dest[key]; !exists {
+		if _, exists := source[key]; !exists {
 			toDelete = append(toDelete, key)
 		}
 	}
