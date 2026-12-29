@@ -10,6 +10,9 @@ import (
 	"path/filepath"
 	"runtime"
 	"sync"
+
+	"github.com/fatih/color"
+	"github.com/schollz/progressbar/v3"
 )
 
 type FileHash struct {
@@ -26,33 +29,42 @@ func main() {
 	dest := os.Args[2]
 	sourceMap, err := handleFiles(source)
 	if err != nil {
-		fmt.Println(err)
+		color.Red(err.Error())
 		return
 	}
 	destMap, err := handleFiles(dest)
 	if err != nil {
-		fmt.Println(err)
+		color.Red(err.Error())
 		return
 	}
 	toCopy, toUpdate, toDelete := CompareScans(sourceMap, destMap)
+	total := len(toCopy) + len(toUpdate) + len(toDelete)
+	bar := progressbar.Default(int64(total))
+	color.Green("[COPYING]")
 	for _, file := range toCopy {
 		err = CopyFile(filepath.Join(source, file), filepath.Join(dest, file))
+		bar.Add(1)
 		if err != nil {
-			fmt.Println(err)
+			color.Red(err.Error())
 		}
 	}
+	color.Yellow("[UPDATING]")
 	for _, file := range toUpdate {
 		err = CopyFile(filepath.Join(source, file), filepath.Join(dest, file))
+		bar.Add(1)
 		if err != nil {
-			fmt.Println(err)
+			color.Red(err.Error())
 		}
 	}
+	color.Red("[DELETING]")
 	for _, file := range toDelete {
 		err = DeleteFile(filepath.Join(dest, file))
+		bar.Add(1)
 		if err != nil {
-			fmt.Println(err)
+			color.Red(err.Error())
 		}
 	}
+
 }
 
 func handleFiles(path string) (map[string]string, error) {
