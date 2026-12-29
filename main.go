@@ -40,7 +40,7 @@ func main() {
 	toCopy, toUpdate, toDelete := CompareScans(sourceMap, destMap)
 	total := len(toCopy) + len(toUpdate) + len(toDelete)
 	bar := progressbar.Default(int64(total))
-	color.Green("[COPYING]")
+	color.Green("[КОПИРОВАНИЕ]")
 	for _, file := range toCopy {
 		err = CopyFile(filepath.Join(source, file), filepath.Join(dest, file))
 		bar.Add(1)
@@ -48,7 +48,7 @@ func main() {
 			color.Red(err.Error())
 		}
 	}
-	color.Yellow("[UPDATING]")
+	color.Yellow("[ОБНОВЛЕНИЕ]")
 	for _, file := range toUpdate {
 		err = CopyFile(filepath.Join(source, file), filepath.Join(dest, file))
 		bar.Add(1)
@@ -56,7 +56,7 @@ func main() {
 			color.Red(err.Error())
 		}
 	}
-	color.Red("[DELETING]")
+	color.Red("[УДАЛЕНИЕ]")
 	for _, file := range toDelete {
 		err = DeleteFile(filepath.Join(dest, file))
 		bar.Add(1)
