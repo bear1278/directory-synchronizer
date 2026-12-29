@@ -1,3 +1,14 @@
 .idea
+.vscode
+.DS_Store
+
 /test-data
-/test
+/source
+/dest
+*.log
+*.tmp
+*.exe
+*.dll
+*.json
+*.dylib
+directory-synchronizer
